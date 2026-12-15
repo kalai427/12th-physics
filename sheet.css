@@ -1,0 +1,41 @@
+.sheetHead,.sheetFoot{display:flex;align-items:center;gap:18px;background:#92d357;color:#152b11;padding:10px 16px;line-height:1.25;text-transform:uppercase;font-weight:650;letter-spacing:.04em}
+.sheetHead{margin:22px 0 8px;break-after:avoid}
+.sheetHead strong{font-size:26px;letter-spacing:.02em;font-weight:500;color:#143a15}
+.sheetHead small{margin-left:auto;color:#153813;white-space:nowrap}
+.sheetFoot{font-size:13px;justify-content:center;margin-top:12px}
+.sheetGrid{columns:3;column-gap:9px}
+.sheetTile{display:inline-block;vertical-align:top;width:100%;border:1px solid #c2cebc;background:var(--paper);margin-bottom:9px;break-inside:avoid}
+.sheetTile>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:#ccebb2;color:#183619;padding:8px 12px;font-size:14px;line-height:1.35;text-transform:uppercase;font-weight:650;letter-spacing:.035em;min-height:44px}
+.sheetTile>summary:after{content:'+';font-size:18px}
+.sheetTile[open]>summary:after{content:'−'}
+.sheetTile .formulaBox{padding:16px 14px 10px;background:transparent;margin:0}
+.sheetTile .formulaBox svg{color:var(--ink)}
+.sheetTile .formulaBox svg+svg{margin-top:12px}
+.sheetTile .formulaBox p,.sheetTile .worked{font-size:15px;line-height:1.5;text-align:left;padding:0;border:0;margin:12px 0 0}
+.sheetTile .worked{margin:0 14px 10px;color:var(--muted)}
+.sheetTools>summary{padding:10px 14px;font-size:14px;cursor:pointer;color:var(--blue);font-weight:600}
+.sheetTools .panel{margin:0;padding:12px;border:0;box-shadow:none}
+.sheetTools>.actions{padding:10px}
+.sheetTools .panel h3{font-size:17px}
+.electroSheet>.muted{font-size:15px;margin:14px 0}
+@media screen{
+.dark .sheetTile{border-color:#48624e}
+.dark .sheetTile>summary{background:#284936;color:#dcffc9}
+.dark .sheetHead,.dark .sheetFoot{background:#a3d975}
+.sheetTile summary:focus-visible{outline-offset:-3px}
+@media(max-width:1050px){.sheetGrid{columns:2}}
+@media(max-width:700px){.sheetGrid{columns:1}.sheetHead{display:block;font-size:15px}.sheetHead strong{display:block;font-size:21px;margin-bottom:5px}.sheetHead small{display:none}}
+}
+@media print{
+.sheetGrid{columns:2;column-gap:6pt}
+.sheetTile{margin-bottom:5pt}
+.sheetHead,.sheetFoot,.sheetTile>summary{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheetHead{margin:6pt 0;font-size:11pt;padding:6pt}
+.sheetHead strong{font-size:15pt}
+.sheetTile>summary{min-height:0;padding:4pt 6pt;font-size:9pt}
+.sheetTile>summary:after,.sheetTools,.electroSheet>.actions,main:has(.sheetGrid) .search{display:none!important}
+.sheetTile .formulaBox{padding:7pt}
+.sheetTile .formulaBox p,.sheetTile .worked{font-size:9pt;line-height:1.35;margin-top:5pt}
+.sheetTile .formulaBox svg{max-height:47pt}
+.sheetGrid:has(.printMe){columns:1}
+}

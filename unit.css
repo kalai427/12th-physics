@@ -1,0 +1,93 @@
+.barU{margin:0 0 18px;color:var(--blue);font-weight:600}.barU select{max-width:51%}.unitTiles .panel{display:block;margin:0;padding:22px}.unitTiles .panel:hover{border-color:var(--blue)}.unitTiles h3{margin:16px 0 3px}.unitTiles .panel:nth-child(3n+2) .meta{color:#008875}.unitTiles .panel:nth-child(3n) .meta{color:#b45c10}.uBody{max-width:940px;margin:auto;overflow-wrap:anywhere}.uBody p{margin:14px 0;line-height:1.7}.uBody h3{margin:12px 0}.uBody .actions,.revise .actions{margin:18px 0;flex-wrap:wrap}.uBody .examQ{background:var(--paper)}.pickU select{flex:1;max-width:100%;min-width:190px;text-overflow:ellipsis}.uBody input:not([type=range]){max-width:320px;padding:12px}.partU .workSteps li{padding:0}.partU li:before,.partU li>strong{display:none}.partU .workSteps{margin:0}textarea{width:100%;font:inherit;color:inherit;background:var(--bg);padding:12px;border:1px solid var(--edge);border-radius:8px;margin:10px auto}#drawingU{padding:15px;text-align:center;border-radius:15px;background:#f3f7ff;color:#14305f;margin-bottom:15px}#drawingU svg{display:block;width:100%;max-height:340px;height:auto}#drawingU.nolabel text{display:none}.largeU{position:fixed;inset:0;overflow:auto;z-index:15!important;margin:0!important}.largeU #drawingU svg{max-height:65vh}.uBody progress{width:100%;height:8px}.uBody .examQ summary span{margin-right:12px}.uBody button{max-width:100%}.uBody label{display:block}.uBody input[type=range]{width:100%}.recapU section{break-inside:avoid}.recapU .formulaBox{padding:10px}.recapU p{font-size:15px}[hidden]{display:none!important}
+@media(max-width:660px){.pickU select{flex-basis:100%}.barU select{padding:9px}.uBody .examQ>div{padding:12px}.unitTiles .panel{padding:16px}.unitTiles h3{margin-top:7px}.examJump select{max-width:100%}.model h1{font-size:31px}}
+@media print{.barU,.pickU,.uBody .btn,.examJump,.actions{display:none!important}.uBody article,.revise .examQ,.uBody .examQ{break-inside:auto}.solve .partU,.uBody .fxU{break-inside:avoid}.uBody .recapU{display:grid;grid-template-columns:1fr 1fr;gap:12px;break-after:page}.recapU h3,.recapU>p{grid-column:1/-1}.recapU .formulaBox{padding:3px}.recapU .formulaBox p{font-size:9pt}.recapU .formulaBox svg{max-height:34px}main:has(.printMe)>*:not(.printMe):not(:has(.printMe)),main :has(.printMe)>*:not(.printMe):not(:has(.printMe)){display:none!important}#drawingU svg text{display:block!important}.largeU{position:static}.uBody .workSteps li{padding-top:10px;padding-bottom:10px}}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media screen{
+body{font-size:18px;line-height:1.7;--blue:#184fc9}
+body.dark{--blue:#a9caff}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,"Segoe UI",sans-serif}
+main:focus{outline:none}
+:is(a,button,summary,textarea,select,input):focus-visible,.search:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+.hero a:focus-visible{outline-color:white}
+button,.btn,select,nav a,aside button{min-height:44px;min-width:44px}
+main,main *:not(svg *){overflow-wrap:anywhere}
+main :is(select,input,.actions,.row,.panel,.card,.search,.grid>*),.search input{min-width:0;max-width:100%}
+.filters{padding:6px;margin-inline:-6px}
+.resume{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.resume .muted{font-size:15px}
+.resume .actions{margin:0}
+.noteLink{color:var(--blue);padding:12px 0;border-top:1px solid var(--edge)}
+.noteLink:hover{text-decoration:underline}
+.panel,.card,.examQ{border-radius:16px}
+.primary,button.selected{background:#194fc9;border-color:#194fc9;color:white}
+.unitTiles .panel:nth-child(3n+2) .meta{color:#006856}
+.unitTiles .panel:nth-child(3n) .meta{color:#914605}
+.dark .unitTiles .panel:nth-child(3n+2) .meta{color:#69e1c2}
+.dark .unitTiles .panel:nth-child(3n) .meta{color:#ffc783}
+.badge{color:#172845}
+button.on{background:color-mix(in srgb,var(--blue) 9%,var(--paper));border-color:var(--blue)}
+.letters button.choice{font-size:17px!important}
+.examQ[open]>summary{background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
+.examQ summary:focus-visible{outline-offset:-4px}
+@media(max-width:760px){
+html{scroll-padding-bottom:90px}
+nav{padding-bottom:env(safe-area-inset-bottom);height:calc(68px + env(safe-area-inset-bottom))}
+nav a{flex:1}
+footer{margin-bottom:calc(76px + env(safe-area-inset-bottom))}
+.barU select{max-width:100%}
+}
+@media(max-width:450px){
+.logo{font-size:18px;gap:3px}.logo svg{width:30px}
+aside{gap:5px}
+.hero .actions{display:grid;grid-template-columns:1fr}
+.hero .btn{font-size:15px}
+.panel{padding:16px}
+}
+}
+@media print{
+.resume,.sr,.noteLink[href]:after{display:none!important}
+@page{size:A4;margin:16mm 14mm 19mm;@bottom-left{content:"POZHIL TUITION CENTRE";font:9pt Arial}@bottom-right{content:counter(page) " / " counter(pages);font:9pt Arial}}
+h2,h3,summary{break-after:avoid}
+}
+.papersLink.panel{display:flex;gap:16px;padding:18px 22px;color:var(--blue);font-weight:700;margin:20px 0}
+.papersLink small{display:block;font-weight:400;font-size:15px}
+.papersLink span:last-child{margin-left:auto;font-size:24px}
+.papersLink:hover{border-color:var(--blue)}
+.archive h1{margin:24px 0 12px;font-size:clamp(30px,4vw,44px)}
+.archive .grid{margin:28px 0}
+.archive article.panel{margin:0;padding:24px}
+.archive article h2{margin:14px 0 0}
+.archive .actions{margin:22px 0 0}
+.archive .btn{flex:1 1 7rem;min-width:0;padding-inline:8px;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.archive .btn[href^="#papers/"]{flex-basis:100%}
+.archive .noteLink{margin-top:16px}
+@media print{.papersLink.panel,.archive>a{display:none}}
+.courseSvg{display:block;width:100%;max-width:490px;height:auto;margin:16px auto}
+.modelSvg{background:#f4f8ff;border-radius:12px}
+.course output{display:block;text-align:center;font-weight:650;color:var(--blue)}
+.course .panel>h3{line-height:1.55}
+.lesson li{padding:12px 4px;line-height:1.75;break-inside:avoid}
+.lesson li+li{border-top:1px solid var(--edge)}
+.course .examQ>div,.lesson{overflow-wrap:anywhere;line-height:1.75}
+.course .actions{flex-wrap:wrap;margin:16px 0}
+.course .examQ{margin:12px 0}
+@media print{.course article.panel,.course .examQ{break-inside:auto}.courseSvg,.lesson li{break-inside:avoid}.course .actions:has(a[href*=".pdf"]){display:flex!important}}
+.fiveBody .workSteps{white-space:normal}
+.fiveBody .studyArt{break-inside:avoid;overflow:visible}
+.fiveBody .studyArt svg{width:100%;max-width:500px;min-width:0;height:auto}
+.fiveBody .workMath svg{max-width:100%;height:auto}
+.fiveBody .stage .workSteps li{padding:0}
+.fiveBody .stage .workSteps li:before,.fiveBody .stage .workSteps li>strong{display:none}
+.fiveBody .stage .workSteps{margin:0}
+.fiveBody .guideTip{white-space:normal}
+@media(max-width:600px){.course .examQ:has(.fiveBody)>div,.fiveBody .stage>div{padding:10px}.fiveBody .workSteps li{padding-left:0}.fiveBody .workSteps li>strong{padding-left:40px}}
+@media print{.fiveBody,.examQ:has(.fiveBody),.panel:has(.fiveBody){break-inside:auto!important}.fiveBody .stage,.fiveBody .workSteps li,.fiveBody .studyArt{break-inside:avoid}.fiveBody .studyArt svg{max-width:95mm}}
+.briefBody .studyArt{margin:16px auto 22px;padding:14px 8px 12px;background:#f3f7ff;color:#142a4c;max-width:590px}
+.briefBody .studyArt svg{max-width:440px}
+.briefBody figcaption{font-size:15px;line-height:1.55;color:#253d62;text-align:center;max-width:58ch;margin:10px auto 0;padding:0 6px}
+.briefBody .workSteps li>p{font-size:18px}
+.briefBody .workSteps li{break-inside:avoid}
+.markGroup>.examQ{scroll-margin-top:12px}
+@media(max-width:500px){.briefBody .workSteps li>p{font-size:16px}.briefBody .studyArt{padding:10px 0}.briefBody figcaption{font-size:14px}}
+@media print{.briefBody .studyArt svg{max-width:90mm}.briefBody .workSteps li>p,.briefBody figcaption{font-size:10.5pt}.briefBody .workSteps li{padding-block:12px}}

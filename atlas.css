@@ -1,0 +1,18 @@
+.plateGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+.bookPlate{box-sizing:border-box;margin:14px auto;padding:14px;width:100%;max-width:590px;text-align:center;background:white;color:#162d40;border:1px solid #cad6dd;border-radius:8px;break-inside:avoid}
+.bookPlate img{display:block;margin:auto;max-width:100%;max-height:350px;cursor:zoom-in}
+.bookPlate figcaption{font:17px/1.4 Georgia,serif;color:#162d40;margin-top:12px}
+.bookPlate strong{color:#912947}
+.bookPlate small{display:block;margin:5px auto;font:14px/1.45 system-ui;color:#435563}
+.plateGrid .bookPlate{margin:0;display:flex;flex-direction:column}
+.plateGrid img{width:100%;height:220px;object-fit:contain}
+dialog.plateView{width:min(94vw,900px);max-width:96vw;max-height:94dvh;box-sizing:border-box}
+.plateView label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plateScroll{overflow:auto;background:white;max-height:62dvh}
+.plateScroll img{display:block;margin:auto;width:100%;max-width:none;height:auto}
+.briefBody .studyArt svg text{font-family:Georgia,serif}
+@media print{.bookPlate img{max-height:65mm}.bookPlate{padding:4px;margin:4px auto}.plateGrid{grid-template-columns:1fr 1fr}}
+.waveEq{font:600 1.16rem/1.65 Georgia,serif;background:#eef8ed;color:#164c38;padding:12px 15px;margin:12px 0;border-left:3px solid #6aa15b;overflow-wrap:anywhere;break-inside:avoid}
+.course output{display:block;font-weight:600;margin:12px 0}
+.course input[type=range]{max-width:100%}
+@media print{.waveEq{font-size:12pt}}
