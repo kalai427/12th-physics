@@ -58,8 +58,13 @@ if(['lab','notes','unit'].includes(p)&&(!Number.isInteger(+num)||+num<1||+num>ch
 page=p;chapter=['lab','notes','unit'].includes(p)?+num:0;filter='All';search='';expanded.clear();dialog.close()
 $('nav').innerHTML=nav.map(([url,k,name])=>'<a href="#'+url+'" class="'+((page==='unit'||page==='notes'||page==='lab'?'chapters':page==='trends'?'papers':page)===url?'active':'')+'">'+icon(k)+name+'</a>').join('')
 $('nav a[href="#papers"]').setAttribute('aria-label','Papers · Public exam question PDFs')
-if(chapter&&/^#(notes|unit|lab)\/([1-9]|1[01])(\/[a-z0-9]+)*$/.test(location.hash)){state.lastUnit=location.hash.slice(1);persist()}
-if(page==='lab'&&[2,3,4,5,6,7,8,9,10,11].includes(chapter))course()
+if(chapter&&!location.hash.endsWith("/check")&&/^#(notes|unit|lab)\/([1-9]|1[01])(\/[a-z0-9]+)*$/.test(location.hash)){state.lastUnit=location.hash.slice(1);persist()}
+if((page==='notes'&&/^#notes\/1(?:\/read\/\d+)?$/.test(location.hash))||(page==='lab'&&/^#lab\/\d+\/notes(?:\/read\/\d+)?$/.test(location.hash)))readingLesson()
+else if(page==='lab'&&location.hash.split('/')[2]==='check'){
+ session=shuffle(bank.filter(x=>x.kind==='MCQ'&&x.n===chapter)).slice(0,3)
+ at=score=0;nextQ()
+}
+else if(page==='lab'&&[2,3,4,5,6,7,8,9,10,11].includes(chapter))course()
 else if(page==='lab')lab()
 else if(page==='notes')study()
 else if(page==='trends')examTrends()
@@ -86,6 +91,9 @@ if(page==='unit'||(page==='lab'&&location.hash.split('/')[2]==='priority')){
  target?.insertAdjacentHTML('beforebegin','<p class="muted" style="font-size:14px;margin:10px 0 16px"><strong>Public exams · 2021–2026</strong><br>Asked = same task, wording may vary. Related = similar concept or part of the question. Select a reference for the worked answer. Unlabelled questions may also have appeared.</p>')
 }
 if(page==='papers')openExamQuestion()
+if((page==='notes'||(page==='lab'&&location.hash.split('/')[2]==='notes'))&&!main.querySelector('.reader')){
+ main.querySelector('.barU')?.insertAdjacentHTML('afterend','<a class="btn" href="#'+(chapter===1?'notes/1':'lab/'+chapter+'/notes')+'">Read illustrated lessons →</a>')
+}
 if(page==='unit'){
  const id=location.hash.split('/')[2]
  if(id)Array.from(main.querySelectorAll('[data-bank-id]')).find(el=>el.dataset.bankId===id)?.scrollIntoView()
@@ -222,11 +230,14 @@ function review(){history.pushState(null,'','#chapters');route();choose('Revisio
 function setup(){main.innerHTML='<div class="row"><h2>Practice</h2></div><section class="panel"><h3>Quick MCQ test</h3><p>Practise the 150 textbook MCQs. Select an answer to see the answer key and a study note. Missed questions are saved for revision.</p><div class="actions"><select aria-label="Practice chapter" id="scope"><option value="0">All chapters</option>'+chapters.map((c,i)=>'<option value="'+(i+1)+'">'+c+'</option>').join('')+'</select><button class="primary" onclick="start()">Start test</button></div></section>'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(){let n=+$('#scope').value;session=shuffle(bank.filter(x=>x.kind==="MCQ"&&(!n||x.n===n)));at=score=0;nextQ()}
-function nextQ(){locked=false;if(at===session.length){main.innerHTML='<section class="panel"><h2>Score · '+score+' / '+at+'</h2><p>'+Math.round(score*100/at)+'% correct</p><div class="actions"><button onclick="setup()">New test</button><button onclick="review()">Revision list</button></div></section>';return}
+function lessonReturn(){
+ return location.hash.endsWith('/check')?'<a class="btn" href="#'+(chapter===1?'notes/1':'lab/'+chapter+'/notes')+'">Back to study notes</a>':''
+}
+function nextQ(){locked=false;if(at===session.length){main.innerHTML='<section class="panel"><h2>Score · '+score+' / '+at+'</h2><p>'+Math.round(score*100/at)+'% correct</p><div class="actions"><button onclick="setup()">New test</button><button onclick="review()">Revision list</button>'+lessonReturn()+'</div></section>';return}
 order=["A","B","C","D"];scrollTo(0,0);quiz();$('.choice').focus({preventScroll:true})}
 function answer(j){if(locked)return;locked=true;let x=session[at],ok=accepted(x,order[j]);state.tries++;if(ok){state.right++;score++}mark('rev',x.id,!ok);if(ok)mark('done',x.id,true);quiz(j);$('[role=status]').textContent=ok?'Correct':'Answer '+x.key.toUpperCase();$('.panel .primary')?.focus()}
 function quiz(j){let x=session[at],ok=accepted(x,order[j])
-main.innerHTML='<div class="row"><h2>Practice · '+(at+1)+' / '+session.length+'</h2><button onclick="setup()">End practice</button></div><article class="panel"><div class="meta">'+chapters[x.n-1]+' · '+sourceLabel(x)+'</div>'+promptFor(x)+'<div class="letters">'+order.map((c,i)=>'<button class="choice '+(locked?accepted(x,c)?'good':i===j?'bad':'':'')+'" '+(locked?'disabled':'')+' onclick="answer('+i+')">'+optionLabel(x,i)+'</button>').join('')+'</div>'+(locked?'<h3>'+(ok?'Correct!':'Answer · '+x.key.toUpperCase())+'</h3>'+solution(x)+'<div class="actions"><button class="primary" onclick="at++;nextQ()">'+(at+1===session.length?'View score':'Next question')+'</button></div>':'')+'</article>'}
+main.innerHTML='<div class="row"><h2>Practice · '+(at+1)+' / '+session.length+'</h2><button onclick="setup()">End practice</button>'+lessonReturn()+'</div><article class="panel"><div class="meta">'+chapters[x.n-1]+' · '+sourceLabel(x)+'</div>'+promptFor(x)+'<div class="letters">'+order.map((c,i)=>'<button class="choice '+(locked?accepted(x,c)?'good':i===j?'bad':'':'')+'" '+(locked?'disabled':'')+' onclick="answer('+i+')">'+optionLabel(x,i)+'</button>').join('')+'</div>'+(locked?'<h3>'+(ok?'Correct!':'Answer · '+x.key.toUpperCase())+'</h3>'+solution(x)+'<div class="actions"><button class="primary" onclick="at++;nextQ()">'+(at+1===session.length?'View score':'Next question')+'</button></div>':'')+'</article>'}
 // Public exam references: year suffix.question, ~ for a partial or related task.
 // IDs come from the textbook bank or the Unit 1 guide. A/B/M numbers differ.
 const examHistory = {
@@ -465,5 +476,117 @@ homeStyle.textContent=`
 @media(max-width:355px){.shortcuts svg,.studyBanner .btn svg{display:none}}
 `
 document.head.append(homeStyle)
+
+// Each feature uses the same underlying answer and progress ID as its exam card.
+const studyFeatures=[
+[7,'Van de Graaff generator','How can a moving belt produce a potential of millions of volts? The belt carries small amounts of charge to a hollow metal dome. Each trip adds charge, raising the potential of the dome relative to its surroundings.',
+'For an isolated spherical dome, V = kQ/R. A dome of radius 0.45 m carrying 5 μC reaches approximately (9 × 10⁹ × 5 × 10⁻⁶) / 0.45 = 100,000 V. This estimate neglects leakage.',
+'Why does the dome have a smooth surface?','Sharp points concentrate the electric field and encourage charge to leak into the air. The combs use this effect deliberately, while the dome is smooth to reduce it.',
+'Can the voltage rise forever?','No. When the surrounding air ionises, charge escapes. Losses eventually limit the potential.'],
+[7,'Finding resistance with a metre bridge','A metre bridge lets us measure an unknown resistance by looking for a point where a galvanometer reads zero. The wire has a uniform cross section, so the resistance of each segment is proportional to its length.',
+'With unknown X on the left and 6 Ω on the right, a balance length of 40 cm from the left gives X = 6 × 40/60 = 4 Ω.',
+'What does a zero reading mean?','The jockey and the junction of the two resistors are at the same potential. No current flows through the galvanometer.',
+'Why aim for a balance point near the middle?','A small error in locating the contact has a smaller fractional effect on the ratio of the two lengths.'],
+[8,'How a cyclotron accelerates particles','A cyclotron sends a charged particle across the same gap many times. An alternating electric field speeds it up in the gap. Inside each hollow D-shaped electrode, a magnetic field bends its path back towards the gap.',
+'For a non-relativistic particle, r = mv/(|q|B). At fixed field strength, doubling its speed doubles the orbit radius.',
+'Does the magnetic field increase the speed?','No. The magnetic force is perpendicular to the velocity. The electric field supplies the energy.',
+'Why does the voltage reverse?','The particle returns to the gap travelling in the opposite direction. Reversing the field ensures it gains energy again.'],
+[15,'How a transformer changes voltage','Two coils on a shared magnetic core can transfer energy without a direct electrical connection. Alternating current in the primary produces changing magnetic flux through the secondary.',
+'An ideal transformer with 500 primary turns and 100 secondary turns reduces 230 V to 230 × 100/500 = 46 V.',
+'Why is a steady DC supply unsuitable?','After the switching transient, constant flux induces no secondary voltage. A large primary current may overheat the coil.',
+'Does a step-up transformer create energy?','No. For an ideal transformer a higher secondary voltage comes with a lower current at the same power.'],
+[1,'Maxwell’s equations','Four equations connect electric and magnetic fields to their sources. Two describe flux through closed surfaces. The other two describe circulation around closed paths.',
+'Imagine a closed surface around an electric dipole. Its net charge is zero, so the total electric flux is zero even though the field need not vanish at individual points.',
+'Why is the net magnetic flux zero?','Magnetic field lines have no isolated starting or ending points. Flux entering a closed surface balances flux leaving it.',
+'What changes between charging capacitor plates?','The electric flux changes. The displacement current term accounts for this even when charge does not cross the insulating gap.'],
+[2,'Measuring light speed with Fizeau’s wheel','A beam passes through a gap in a rotating wheel, reflects from a distant mirror and returns. If a tooth blocks the returning beam, the wheel has acted as a clock for the round trip.',
+'For 500 teeth, a mirror 7,500 m away and first extinction at 20 revolutions per second, c = 4 × 500 × 7,500 × 20 = 3 × 10⁸ m/s.',
+'Why use twice the mirror distance?','The light travels to the mirror and back before meeting the wheel again.',
+'What is first extinction?','It is the first speed at which the next tooth replaces the outgoing gap before the reflected beam returns.'],
+[7,'Single-slit diffraction','Light spreading through a narrow slit produces a broad bright centre and weaker side bands. Different parts of the same wavefront contribute waves that can reinforce or cancel one another.',
+'At the first minimum, sin θ = λ/a. With wavelength 500 nm and slit width 0.1 mm, sin θ = 0.005, so θ is about 0.29°.',
+'What happens when the slit narrows?','The first minima move farther from the centre, widening the central maximum.',
+'Why is the centre bright?','At zero angle all points across the slit have equal optical paths to the far-field observation point. Their contributions add in phase.'],
+[8,'Einstein’s photoelectric equation','A photon transfers energy to an electron in a metal. Some of that energy is needed for escape. The rest sets the maximum kinetic energy of the emitted electrons.',
+'If the photon energy is 4.5 eV and the work function is 2.0 eV, the maximum kinetic energy is 2.5 eV. A stopping potential of magnitude 2.5 V is needed.',
+'What sets the threshold frequency?','The minimum photon energy equals the work function, so the threshold frequency is the work function divided by Planck’s constant.',
+'Does brighter light raise the maximum kinetic energy?','At fixed frequency above threshold, greater intensity supplies more photons and can increase the current. The maximum kinetic energy stays the same.'],
+[10,'Radioactive decay and half-life','We cannot predict the instant when an individual unstable nucleus will decay. For a large sample, the expected decay rate is proportional to the number of undecayed nuclei.',
+'If a sample begins with 8,000 unstable nuclei, after three half-lives the expected number remaining is 8,000 × (½)³ = 1,000.',
+'Does half-life depend on the sample size?','No. It is a property of the radioactive nuclide under the given conditions.',
+'Is activity the number of nuclei left?','Activity measures decays per second. It equals the decay constant multiplied by the number of undecayed nuclei.'],
+[4,'Full-wave rectification','A full-wave rectifier uses both halves of an alternating input. Different diode paths conduct on alternate half cycles, but the current through the load keeps the same direction.',
+'A 50 Hz input completes 50 cycles every second. Two output pulses per cycle give a ripple frequency of 100 Hz.',
+'Is the output perfectly steady?','No. It is pulsating DC. A smoothing capacitor can reduce the variation.',
+'What does a reverse-biased diode do?','It largely blocks current in that branch, leaving the forward-biased path to carry the load current.'],
+[3,'How a robot senses and acts','A robot links information about its surroundings to a physical action. Sensors measure, a controller decides and actuators move. Feedback lets the controller adjust its next command.',
+'Consider a line-following robot. When the left sensor detects the line to the left of centre, the controller can slow the left wheel. The robot turns left and measures again.',
+'What is an actuator?','It converts a control signal and supplied energy into physical action. A motor turning a wheel is one example.',
+'Why is feedback useful?','It shows whether an action had the intended effect. The controller can then correct errors caused by changes in the surface or load.']
+]
+function domeDiagram(){
+ return `<figure class="dome"><svg role="img" aria-label="Van de Graaff generator. The left belt strand moves charge from the lower comb to the upper comb connected to the dome." viewBox="0 -24 420 360">
+ <g stroke="#6841a4" stroke-width="3" fill="none"><path d="M169 163A93 93 0 1 1 251 163L251 175H169Z" fill="#f0eaff"/><rect x="166" y="176" width="88" height="142" rx="6" fill="#fff3b8"/><rect x="185" y="109" width="50" height="192" rx="25" fill="#fff"/><circle cx="210" cy="134" r="24" fill="#dccbf9"/><circle cx="210" cy="276" r="24" fill="#dccbf9"/><path d="M119 98H176V148M176 124l5 3m-5 6 5 3m-5 6 5 3M90 276H176V290M176 277l5 3m-5 5 5 3M176 276v-10l5 3"/><path d="M200 234v-49l-5 9m5-9 5 9M220 185v49l-5-9m5 9 5-9" stroke="#00796b"/></g>
+ <g fill="#5b2589" font-family="Arial" font-size="17" font-weight="bold"><text x="141" y="68">+　 +　 +　 +</text><text x="178" y="182">+</text><text x="178" y="214">+</text><text x="178" y="246">+</text></g>
+ <path d="M275 36H308M165 117H112M230 134H313M235 205H301M253 245H304M210 276H310" stroke="#635777" fill="none"/>
+ <g font-size="15" fill="#251c3e" font-family="Arial"><text x="312" y="40">Metal dome</text><text x="8" y="121">Upper comb</text><text x="316" y="138">Top roller</text><text x="307" y="210">Moving belt</text><text x="308" y="241">Insulating</text><text x="308" y="257">support</text><text x="314" y="281">Drive roller</text><text x="8" y="263">Lower comb</text><text x="6" y="281">+ Supply</text></g></svg>
+ <figcaption>The belt moves up on the left. The upper comb transfers charge to the dome.</figcaption></figure>`
+}
+function readingLesson(){
+ const [featured,name,lead,example,q1,a1,q2,a2]=studyFeatures[chapter-1]
+ const base=chapter===1?'notes/1':'lab/'+chapter+'/notes'
+ const topics=chapter===1?guide.filter(v=>v.m===5):bank.filter(x=>x.n===chapter&&x.kind==='Long')
+ const number=Number(location.hash.split('/read/')[1])||featured
+ const item=topics[number-1]||topics[featured-1]
+ const active=topics.indexOf(item)+1,feature=active===featured
+ const title=x=>x.title||x.q
+ const link=i=>'#'+base+'/read/'+i
+ const answer=chapter===1?noteBody(feature?{...item,art:''}:item):solution(item)
+ const id=chapter===1?noteId(item):item.id
+ const related=chapter===1?guide.filter(v=>v.m===2).sort((a,b)=>Number(b.t===item.t)-Number(a.t===item.t)):briefs.filter(v=>v.n===chapter&&v.m===2)
+ const words=new Set(title(item).toLowerCase().match(/[a-z]{5,}/g)||[])
+ const similarity=v=>(title(v).toLowerCase().match(/[a-z]{5,}/g)||[]).filter(w=>words.has(w)).length
+ related.sort((a,b)=>similarity(b)-similarity(a))
+ const faqs=feature?[[q1,esc(a1)],[q2,esc(a2)]]:related.slice(0,2).map(v=>[title(v),chapter===1?noteBody(v):briefAnswer(v)])
+ main.innerHTML=barU()+`<article class="reader">
+ <div class="readModes"><b>Study notes</b>${[2,3,5].map(m=>'<a class="btn" href="#'+base+(chapter===1?'/marks':'')+'/'+m+'">'+m+' marks</a>').join('')}</div>
+ <label class="readPick">Unit ${chapter} · ${esc(chapters[chapter-1])}<select aria-label="Choose a lesson" onchange="location.hash=this.value">${topics.map((v,i)=>'<option value="'+link(i+1)+'" '+(v===item?'selected':'')+'>'+(i+1)+'. '+esc(title(v))+'</option>').join('')}</select></label>
+ <h1>${esc(feature?name:title(item))}</h1>
+ ${feature?'<p>'+esc(lead)+'</p>':''}
+ ${chapter===1&&feature?'<h2>How the generator works</h2>'+domeDiagram():''}
+ <section class="readingAnswer">${answer}</section>
+ ${feature?'<aside class="readExample"><h2>Worked example</h2><p>'+esc(example)+'</p></aside>':''}
+ ${toolsU(id)}
+ ${faqs.length?'<h2>'+(feature?'Frequently asked questions':'More questions from this unit')+'</h2>'+faqs.map(([q,a])=>'<details class="readFaq"><summary>'+esc(q)+'</summary><div>'+a+'</div></details>').join(''):''}
+ <section class="readQuiz"><h2>Test your knowledge</h2><p>Try three multiple-choice questions from Unit ${chapter}. Get feedback after each answer.</p><a class="btn primary" href="#lab/${chapter}/check">Start quiz →</a></section>
+ <div class="actions">${active>1?'<a class="btn" href="'+link(active-1)+'">← Previous</a>':''}${active<topics.length?'<a class="btn" href="'+link(active+1)+'">Next lesson →</a>':''}<a class="btn" href="#unit/${chapter}">Book Back Questions</a></div>
+ </article>`
+}
+const readerCSS=document.createElement('style')
+readerCSS.textContent=`
+.reader{width:min(100%,820px);margin:20px auto;background:var(--paper);color:var(--ink);padding:clamp(14px,4vw,48px);border:1px solid var(--edge);border-radius:16px;line-height:1.75;overflow-wrap:anywhere;--accent:#663ba3}
+.dark .reader{--accent:#c6acff}
+.reader h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.7px;margin:24px 0 16px}
+.reader h2{font-size:22px;line-height:1.3;margin:28px 0 12px;letter-spacing:-.3px}
+.reader p{font-size:17px;line-height:1.75;margin:12px 0}
+.readModes,.reader .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.readModes b{color:var(--accent);margin-right:auto;font-size:19px}
+.readPick{display:block;color:var(--muted);font-size:14px;font-weight:600}
+.readPick select{display:block;width:100%;margin-top:8px;font-size:16px}
+.reader .answer{background:none;border:0;padding:0}
+.reader .workSteps li{line-height:1.7}
+.reader .studyArt,.reader .workMath,.readingAnswer,.readFaq>div{overflow-x:auto;max-width:100%}
+.reader .dome{background:white;color:#30224b;text-align:center;border:1px solid #ddd5ed;border-radius:12px;margin:18px 0;padding:8px}
+.dome svg{width:min(100%,490px)}
+.dome figcaption{font-size:14px;padding:8px}
+.reader .readExample,.readQuiz{display:block;padding:18px;background:var(--bg);border-left:4px solid var(--accent);border-radius:8px;margin:22px 0}
+.reader .readExample h2,.readQuiz h2{margin:0;color:var(--accent)}
+.readFaq{border-bottom:1px solid var(--edge);padding:14px 0}
+.readFaq summary{cursor:pointer;font-weight:650}
+.readQuiz .primary{background:#6736a2;color:white;border:none;width:fit-content;padding:12px 24px}
+@media(max-width:600px){.readModes b{width:100%}.readModes .btn{flex:1;font-size:14px;padding:10px 3px}.reader p{font-size:16px}.reader{margin-top:12px}}
+@media print{.readModes,.readPick,.readQuiz,.reader .actions{display:none!important}.reader{width:100%;padding:0;border:0}.dome{break-inside:avoid}}
+`
+document.head.append(readerCSS)
 
 theme();onhashchange=route;route()
