@@ -49,13 +49,15 @@ function persist(){
  try{localStorage.setItem(progressKey,JSON.stringify(state))}catch{storageWarning()}
 }
 function theme(toggle){state.dark??=matchMedia('(prefers-color-scheme:dark)').matches;if(toggle)state.dark=!state.dark;document.body.classList.toggle('dark',!!state.dark);$('aside').innerHTML='<button aria-label="Learning progress" onclick="stats()">'+icon('chart')+'</button><button aria-label="Toggle theme" onclick="theme(true)">'+icon(state.dark?'sun':'moon')+'</button>';if(toggle){persist();$('aside button:last-child').focus()}}
-const nav=[['','home','Home'],['chapters','book','Chapters'],['practice','play','Practice'],['formulas','formula','Formulas'],['saved','save','Saved']]
+paths.paper='M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6'
+const nav=[['','home','Home'],['chapters','book','Chapters'],['practice','play','Practice'],['papers','paper','Papers'],['formulas','formula','Formulas'],['saved','save','Saved']]
 function route(){
 clearInterval(clockU);testU=null;if(animation)pauseU()
 let [p,num]=location.hash.slice(1).split('/')
 if(['lab','notes','unit'].includes(p)&&(!Number.isInteger(+num)||+num<1||+num>chapters.length||(p==='notes'&&+num!==1)))p='chapters'
 page=p;chapter=['lab','notes','unit'].includes(p)?+num:0;filter='All';search='';expanded.clear();dialog.close()
-$('nav').innerHTML=nav.map(([url,k,name])=>'<a href="#'+url+'" class="'+((page==='unit'||page==='notes'||page==='lab'?'chapters':page)===url?'active':'')+'">'+icon(k)+name+'</a>').join('')
+$('nav').innerHTML=nav.map(([url,k,name])=>'<a href="#'+url+'" class="'+((page==='unit'||page==='notes'||page==='lab'?'chapters':page==='trends'?'papers':page)===url?'active':'')+'">'+icon(k)+name+'</a>').join('')
+$('nav a[href="#papers"]').setAttribute('aria-label','Papers · Public exam question PDFs')
 if(chapter&&/^#(notes|unit|lab)\/([1-9]|1[01])(\/[a-z0-9]+)*$/.test(location.hash)){state.lastUnit=location.hash.slice(1);persist()}
 if(page==='lab'&&[2,3,4,5,6,7,8,9,10,11].includes(chapter))course()
 else if(page==='lab')lab()
@@ -113,10 +115,16 @@ function examPapers(){
 }
 function browse(){
 let title=chapter?chapters[chapter-1]:page==='saved'?'Saved questions':page==='formulas'?'Formula sheet':'Browse chapters'
-main.innerHTML=(!page?dashboard():'')+
+main.innerHTML=
 (chapter<=11&&chapter?barU():chapter?'<a class="muted" href="#chapters">Chapters / Unit '+chapter+'</a>':'')+(chapter===1?notesBar():'')+
-(!chapter&&page==='chapters'?`<a class="panel papersLink" href="#papers">${icon('book')}<span>Public Exam Question Papers<small>2021–2026 · Tamil &amp; English</small></span><span aria-hidden="true">→</span></a>${trendsLink}`:'')+
-'<div class="row"><h2>'+title+'</h2><label class="search">'+icon('find')+'<input type="search" placeholder="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" aria-label="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" oninput="search=this.value.trim().toLowerCase();results()"></label></div><div class="filters"></div><div id="collection"></div><div id="results"></div>'
+(!chapter&&page==='chapters'?`${trendsLink}`:'')+
+'<div class="row"><h2>'+title+'</h2><label class="search">'+icon('find')+'<input type="search" placeholder="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" aria-label="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" oninput="search=this.value.trim().toLowerCase();results()"></label></div><div class="filters"></div><div id="collection"></div><div id="results"></div>'+(!page?dashboard():'')
+if(!page){
+ const heading=main.querySelector('h2')
+ heading.textContent='Physics chapters'
+ heading.parentNode.classList.add('chapterHead')
+ heading.insertAdjacentHTML('afterend','<select id="chapterFilter" aria-label="Filter chapters and questions" onchange="choose(this.value)"></select>')
+}
 results()}
 function choose(f){filter=f;results()}
 const names={MCQ:'MCQ',Short:'Short answer',Long:'Long answer',Problem:'Problems',Concept:'Conceptual'}
@@ -150,6 +158,16 @@ function results(){
 }
 function renderResults(){
 $('.filters').innerHTML=(chapter&&chapter<=11?['All','MCQ','Short answer','Long answer','Problems',...([4,6].includes(chapter)?['Conceptual']:[]),'Revision']:page==='formulas'?['All','Volume I','Volume II']:['All','Volume I','Volume II','MCQ','Short answer','Long answer','Problems','Conceptual','Revision']).map(f=>'<button class="'+(filter===f?'selected':'')+'" aria-pressed="'+(filter===f)+'" onclick="choose(\''+f+'\')">'+(f==='All'?icon('list'):f==='Important'?icon('star'):'')+f+'</button>').join('')
+if(!page){
+ const filters=$('.filters')
+ filters.style.display='none'
+ const select=$('#chapterFilter')
+ if(!select.options.length)for(const btn of filters.children){
+  const value=btn.textContent.trim()
+  select.add(new Option(value==='All'?'All units':value,value))
+ }
+ select.value=filter
+}
 let list=(page==='saved'||filter==='Revision'?bank.concat(practice11):bank).filter(matches),r=$('#results')
 const supplements=page==='formulas'?Object.entries(extraSheets).flatMap(([n,rows])=>rows.map(([title,math,note])=>({n:+n,title,math,note}))).filter(x=>(filter==='All'||volume(x)===filter)&&[chapters[x.n-1],x.title,x.math,x.note].join(' ').toLowerCase().includes(search)):[]
 if(!list.length&&!supplements.length){r.innerHTML='<div class="panel">'+(filter==='Revision'?'No matching revision questions. Missed MCQs and questions marked for revision appear here.':page==='saved'?'No matching bookmarks. Use Save on a question to keep it here.':'No matches. Try a different search or filter.')+'</div>';return}
@@ -363,7 +381,7 @@ function dashboard(){
  const last=/^(?:lab|unit|notes)\/([1-9]|1[01])(?:\/[a-z0-9]+)*$/.exec(state.lastUnit||'')
  const n=last?+last[1]:1
  const focus=chapters.map((name,i)=>({name,n:i+1,num:bank.filter(x=>x.n===i+1&&state.rev.includes(x.id)).length})).sort((a,b)=>b.num-a.num)[0]
- const tiles=[['book','papers','Exam papers'],['chart','trends','Exam analysis'],['formula','formulas','Formula sheet'],['play','practice','Practice tests']]
+ const tiles=[['chart','trends','Exam analysis'],['formula','formulas','Formula sheet'],['play','practice','Practice tests']]
  return `<div id="studyHome"><div class="studyTop">
  <section class="studyBanner"><img alt="" src="atom.svg"><small>CLASS 12 PHYSICS · TAMIL NADU</small>
  <h1>${last?'Continue learning':'Physics Question Bank'}</h1>
@@ -390,7 +408,20 @@ function examCountdown(save=false){
 }
 const homeStyle=document.createElement('style')
 homeStyle.textContent=`
-#studyHome{margin-bottom:28px;display:grid;gap:14px}
+.chapterHead{margin:0 0 18px;display:flex;gap:12px}
+.chapterHead h2{margin-right:auto}
+#chapterFilter{width:155px}
+@media screen and (max-width:1150px) and (min-width:761px){header nav{gap:14px}header nav svg{display:none}}
+@media screen and (max-width:880px) and (min-width:761px){header nav{gap:9px;font-size:13px}.bar .logo{font-size:18px}}
+@media screen and (max-width:760px){
+ main .chapterHead{display:grid;grid-template-columns:1fr auto;margin:0 0 14px}
+ main .chapterHead h2{font-size:clamp(19px,5vw,24px)}
+ main .chapterHead .search{grid-column:1/-1;width:100%}
+ #chapterFilter{width:clamp(112px,34vw,155px);padding:10px 6px;font-size:14px}
+ header nav a{font-size:clamp(10px,2.9vw,12px)}
+ #studyHome .shortcuts a:last-child{grid-column:1/-1}
+}
+#studyHome{margin:28px 0;display:grid;gap:14px}
 .studyTop,.shortcuts{display:grid;gap:14px;grid-template-columns:1.65fr 1fr}
 .studyBanner,.studyStats,.shortcuts a,.today{border:1px solid var(--edge);border-radius:18px;background:var(--paper)}
 .studyBanner{isolation:isolate;position:relative;overflow:hidden;padding:30px;background:linear-gradient(115deg,#091c47,#143c8e);color:white;display:flex;flex-direction:column;justify-content:center}
@@ -410,7 +441,7 @@ homeStyle.textContent=`
 .metrics{border-top:1px solid var(--edge);padding-top:12px}
 .metrics>*{display:grid;gap:1px;text-align:center;flex:1;font-size:14px;font-weight:500}
 .metrics b{font-size:21px;color:var(--ink)}
-.shortcuts{grid-template-columns:repeat(4,1fr)}
+.shortcuts{grid-template-columns:repeat(3,1fr)}
 .shortcuts a{padding:16px;font-weight:650;justify-content:center}
 .shortcuts a:hover{border-color:var(--blue)}
 .shortcuts svg,.today strong{color:var(--blue)}
