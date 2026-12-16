@@ -73,7 +73,14 @@ const menu=$('.barU select')
 if(menu&&chapter===1)menu.value=pathsU.find(u=>location.hash==='#'+u||location.hash.startsWith('#'+u+'/'))||'lab/1'
 document.title=(main.querySelector('h1,h2')?.textContent||'Physics')+' | Pozhil Physics'
 main.focus({preventScroll:true})
-scrollTo(0,0)}
+scrollTo(0,0)
+if(page==='lab'&&location.hash.split('/')[2]==='priority')showImportantHistory()
+if(page==='unit'||(page==='lab'&&location.hash.split('/')[2]==='priority')){
+ const target=main.querySelector('.filters')||main.querySelector('.uBody > .actions')
+ target?.insertAdjacentHTML('beforebegin','<p class="muted" style="font-size:14px;margin:10px 0 16px"><strong>Public exams · 2021–2026</strong><br>Asked = same task, wording may vary. Related = similar concept or part of the question. Select a reference for the worked answer. Unlabelled questions may also have appeared.</p>')
+}
+if(page==='papers')openExamQuestion()
+}
 function examPapers(){
  const papers=[[2026,9017],[2025,8317],[2024,7417],[2023,6617],...[...'ABM'].map(set=>[2022,5917,set]),...[...'ABM'].map(set=>[2021,4717,set])]
  main.innerHTML=`<section class="archive">
@@ -180,7 +187,7 @@ function solution(x){
  return '<div class="answer">'+(x.f&&page!=='formulas'?formulaBox(x):'')+diagram(x)+text+'</div>'
 }
 function card(x,i,nested=false){let open=canExpand(x)&&expanded.has(x.id),id="'"+x.id+"'",form=page==='formulas'
-return '<article class="panel"><div class="meta">'+sourceLabel(x)+'</div>'+promptFor(x)+(form&&!nested?formulaBox(x):'')+'<div class="actions">'+(canExpand(x)?'<button class="primary" aria-expanded="'+open+'" onclick="toggle('+id+')">'+(open?'Hide':'Show')+(hasAnswer(x)?' answer':' formula')+'</button>':'')+['saved','rev','done'].map((k,j)=>'<button class="'+(state[k].includes(x.id)?'on':'')+'" aria-pressed="'+state[k].includes(x.id)+'" onclick="flag(\''+k+'\','+id+')">'+(j?'':icon('save'))+(state[k].includes(x.id)?['Saved','In revision','Completed ✓'][j]:['Save','Revise later','Complete'][j])+'</button>').join('')+'</div>'+(open?solution(x):'')+'</article>'}
+return '<article class="panel"><div class="meta">'+sourceLabel(x)+'</div>'+(page==='unit'?examLinks(x.id):'')+promptFor(x)+(form&&!nested?formulaBox(x):'')+'<div class="actions">'+(canExpand(x)?'<button class="primary" aria-expanded="'+open+'" onclick="toggle('+id+')">'+(open?'Hide':'Show')+(hasAnswer(x)?' answer':' formula')+'</button>':'')+['saved','rev','done'].map((k,j)=>'<button class="'+(state[k].includes(x.id)?'on':'')+'" aria-pressed="'+state[k].includes(x.id)+'" onclick="flag(\''+k+'\','+id+')">'+(j?'':icon('save'))+(state[k].includes(x.id)?['Saved','In revision','Completed ✓'][j]:['Save','Revise later','Complete'][j])+'</button>').join('')+'</div>'+(open?solution(x):'')+'</article>'}
 function printCards(){window.print()}
 function stats(){dialog.className="";dialog.innerHTML='<h2>Learning progress</h2><p>'+bank.filter(x=>state.done.includes(x.id)).length+' of '+bank.length+' questions completed</p><p>'+state.right+' correct in '+state.tries+' MCQ attempts'+(state.tries?' · '+Math.round(100*state.right/state.tries)+'% accuracy':'')+'</p><p>'+state.rev.length+' items for revision · '+state.saved.length+' saved</p><p class="muted">'+(storageBlocked?'Progress is temporary in this session.':'Progress is stored in this browser.')+'</p><div class="actions"><button onclick="review()">Review mistakes & revision</button><button onclick="dialog.close()">Close</button></div>';dialog.showModal()}
 function review(){history.pushState(null,'','#chapters');route();choose('Revision')}
@@ -192,4 +199,67 @@ order=["A","B","C","D"];scrollTo(0,0);quiz();$('.choice').focus({preventScroll:t
 function answer(j){if(locked)return;locked=true;let x=session[at],ok=accepted(x,order[j]);state.tries++;if(ok){state.right++;score++}mark('rev',x.id,!ok);if(ok)mark('done',x.id,true);quiz(j);$('[role=status]').textContent=ok?'Correct':'Answer '+x.key.toUpperCase();$('.panel .primary')?.focus()}
 function quiz(j){let x=session[at],ok=accepted(x,order[j])
 main.innerHTML='<div class="row"><h2>Practice · '+(at+1)+' / '+session.length+'</h2><button onclick="setup()">End practice</button></div><article class="panel"><div class="meta">'+chapters[x.n-1]+' · '+sourceLabel(x)+'</div>'+promptFor(x)+'<div class="letters">'+order.map((c,i)=>'<button class="choice '+(locked?accepted(x,c)?'good':i===j?'bad':'':'')+'" '+(locked?'disabled':'')+' onclick="answer('+i+')">'+optionLabel(x,i)+'</button>').join('')+'</div>'+(locked?'<h3>'+(ok?'Correct!':'Answer · '+x.key.toUpperCase())+'</h3>'+solution(x)+'<div class="actions"><button class="primary" onclick="at++;nextQ()">'+(at+1===session.length?'View score':'Next question')+'</button></div>':'')+'</article>'}
+// Public exam references: year suffix.question, ~ for a partial or related task.
+// IDs come from the textbook bank or the Unit 1 guide. A/B/M numbers differ.
+const examHistory = {
+'1-MCQ-15':'22.5','1-Short-2':'~23.34a','1-Short-3':'25.31 ~23.34a',
+'1-Short-5':'23.16 26.16','1-Short-10':'21.19 24.18','1-Short-12':'~26.13','1-Short-21':'22.16',
+'1-Long-2':'~23.34a','1-Long-4':'~21.35a ~24.38a','1-Long-6':'23.25','1-Long-7':'22.35a 26.34a',
+'1-Long-10':'24.32','1-Long-11':'25.34a','1-Long-18':'21.28','1-Long-20':'~22.30',
+'guide204':'23.16 26.16','guide211':'~26.13','guide303':'24.32','guide305':'21.28','guide306':'26.25','guide307':'~22.30',
+'guide308':'~25.7','guide501':'~21.35a ~24.38a','guide502':'22.35a 26.34a','guide503':'25.34a',
+'2-MCQ-3':'24.3','2-Short-7':'22.23','2-Short-13':'~21.25 ~23.26 ~25.25','2-Short-14':'~21.25 ~23.26 ~25.25',
+'2-Short-17':'26.17','2-Short-20':'21.18','2-Short-21':'24.20','2-Long-1':'23.37a ~22.26',
+'2-Long-4':'22.38b','2-Long-5':'21.25 23.26 25.25','2-Long-7':'24.34b 26.35a','2-Long-8':'25.35a',
+'2-Problem-3':'~21.37b ~24.26',
+'3-Short-8':'21.21 23.18','3-Short-10':'24.16','3-Short-20':'~23.27','3-Long-7':'~21.34a ~22.36a',
+'3-Long-8':'23.35a 26.37a ~25.18','3-Long-10':'25.36a','3-Long-11':'~23.27','3-Long-14':'~22.32 ~25.27',
+'3-Long-17':'~22.17 ~24.28 ~26.27',
+'4-MCQ-3':'~23.12','4-MCQ-7':'21.3 25.3','4-Short-3':'25.17','4-Short-4':'22.20','4-Short-6':'21.16 26.18',
+'4-Short-20':'23.17','4-Long-7':'24.30','4-Long-10':'23.28 ~25.37a','4-Long-15':'22.34b ~21.32','4-Long-16':'21.32',
+'4-Long-18':'~24.36b','4-Long-19':'21.38b 23.36a ~26.38b','4-Long-21':'26.28',
+'5-Short-1':'22.22','5-Short-2':'24.22','5-Short-3':'~21.36b ~26.36a','5-Short-5':'~21.23 ~26.19',
+'5-Short-6':'23.29','5-Long-1':'21.36b 26.36a','5-Long-4':'24.37b ~22.22','5-Long-6':'25.29 ~23.38a',
+'5-Long-8':'22.37b','5-Long-9':'25.38b',
+'6-Short-2':'~22.25','6-Short-4':'~23.31 ~25.20','6-Short-11':'21.26 ~26.29','6-Short-12':'~26.29','6-Short-13':'23.19',
+'6-Short-23':'~24.27','6-Short-28':'21.22','6-Long-2':'23.34b 25.35b','6-Long-7':'21.38a 22.38a','6-Long-9':'24.35b ~26.36b',
+'7-Short-6':'25.21','7-Short-10':'25.30','7-Short-20':'21.29 24.31 26.30','7-Short-28':'~26.37b','7-Short-30':'24.17',
+'7-Short-31':'22.29 ~26.37b','7-Short-32':'~25.37b','7-Long-4':'~22.35b','7-Long-5':'22.35b','7-Long-7':'23.35b ~26.24',
+'7-Long-12':'24.34a','7-Long-15':'~21.37a',
+'8-Short-2':'22.18 23.21','8-Short-6':'21.20','8-Short-14':'25.23','8-Long-5':'22.27 23.32 26.35b','8-Long-8':'24.36a',
+'8-Long-10':'25.36b','8-Long-13':'23.36b','8-Long-14':'21.27','8-Long-16':'~22.37a',
+'9-Short-2':'26.22','9-Short-15':'26.31','9-Short-16':'25.19','9-Short-17':'~26.38a','9-Short-24':'~24.21 ~25.9','9-Short-25':'23.22',
+'9-Long-3':'~23.37b','9-Long-4':'22.36b','9-Long-8':'~24.25','9-Long-10':'21.34b 25.38a','9-Long-15':'~24.38b',
+'10-MCQ-5':'21.9 23.11','10-Short-3':'22.21','10-Short-4':'25.32','10-Short-14':'24.23','10-Short-29':'~26.34b',
+'10-Long-4':'22.34a ~21.31 ~23.23','10-Long-10':'23.38b','10-Long-12':'25.34b','10-Long-16':'24.37a ~21.35b',
+'11-MCQ-2':'22.1','11-MCQ-7':'23.15','11-MCQ-10':'24.14','11-Short-3':'~22.1','11-Long-3':'~23.15','11-Long-1':'~25.6'
+}
+function examLinks(id){
+ const refs=examHistory[id]
+ if(!refs)return ''
+ const links=refs.split(' ').map(ref=>{
+  const [year,q]=ref.replace('~','').split('.')
+  const set=({21:'A',22:'A',25:'A',26:'M'})[year]
+  const session=({21:'2021',22:'May 2022'})[year]||'March 20'+year
+  const label=session+(set?' · Set '+set:'')+' · Q'+q
+  const path='20'+year+(Number(year)<=22?'-A':'')
+  return '<a href="#papers/'+path+'/q'+q+'" style="display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--edge);border-radius:10px;padding:6px 10px;color:var(--blue);background:var(--paper);font:600 14px/1.4 system-ui;letter-spacing:normal;text-transform:none">'+(ref.startsWith('~')?'Related':'Asked')+' · '+label+' ↗</a>'
+ })
+ return '<span class="examHistory" style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px">'+links.join('')+'</span>'
+}
+function showImportantHistory(){
+ const ids=new Map(bank.filter(x=>x.n===chapter).map(x=>[x.q,x.id]))
+ if(chapter===1)guide.forEach(v=>ids.set(v.title,'guide'+(100*v.m+v.n)))
+ for(const summary of main.querySelectorAll('details.examQ > summary')){
+  const id=ids.get(summary.lastChild.textContent.trim())
+  if(id)summary.insertAdjacentHTML('beforeend',examLinks(id))
+ }
+}
+function openExamQuestion(){
+ const match=location.hash.match(/^#papers\/[^/]+\/q(\d+[ab]?)$/)
+ if(!match)return
+ const row=[...main.querySelectorAll('details.examQ')].find(d=>d.querySelector('summary span')?.textContent.split(' ')[0]==='Q'+match[1])
+ if(row){row.open=true;row.scrollIntoView({block:'start'});row.querySelector('summary').focus({preventScroll:true})}
+}
+
 theme();onhashchange=route;route()
