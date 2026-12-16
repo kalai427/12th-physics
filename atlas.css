@@ -16,3 +16,43 @@ dialog.plateView{width:min(94vw,900px);max-width:96vw;max-height:94dvh;box-sizin
 .course output{display:block;font-weight:600;margin:12px 0}
 .course input[type=range]{max-width:100%}
 @media print{.waveEq{font-size:12pt}}
+
+/* Phone layout. Keep print and desktop rules intact. */
+@media screen and (max-width:760px){
+  main.wrap{padding-top:14px}
+  main .filters{display:flex;flex-wrap:wrap;gap:7px;overflow:visible;margin:0 0 16px;padding:0}
+  main .filters button{flex:1 0 auto;padding:8px 10px;min-height:44px;font-size:14px;gap:5px;white-space:nowrap}
+  main .actions{flex-wrap:wrap;gap:8px}
+  main .actions>:is(button,.btn){min-height:44px;height:auto;white-space:normal;text-align:center;line-height:1.35;padding:10px 12px}
+  main .row{flex-wrap:wrap;row-gap:10px}
+  main .row>*,main .actions>*,main select{min-width:0;max-width:100%}
+  main input,main textarea{font-size:16px}
+  main .hero{padding:18px 16px}
+  main .hero h1{font-size:clamp(26px,7.3vw,32px);max-width:72%;letter-spacing:-1px;margin:14px 0 8px;text-wrap:balance}
+  main .hero img{width:52%;height:auto;top:54px;right:-9%}
+  main .hero p{max-width:72%;font-size:15px;line-height:1.45;margin:8px 0 16px}
+  main .hero .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+  main .hero:not(.model) .primary{grid-column:1/-1}
+  main .hero .actions .btn{font-size:14px;padding:8px 4px;gap:3px}
+  main .hero .tag{font-size:12px;padding:5px 8px;letter-spacing:0}
+  main .papersLink{padding:14px 12px;gap:10px;margin:14px 0}
+  main .papersLink strong{font-size:16px}
+  main .course>.actions:has(+ .markGroup){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  main .course>.panel.actions:has(select){display:grid;grid-template-columns:1fr}
+  main .course>.panel.actions label{display:grid;grid-template-columns:1fr 1.4fr;align-items:center}
+  main .examQ summary{padding:15px 13px;line-height:1.55}
+  main .examQ>div.answer{padding:14px 12px}
+  main .bookPlate{max-width:100%;margin-inline:auto}
+  main .studyArt,main .workMath,main .formulaBox{max-width:100%;overflow-x:auto}
+  header nav{padding-bottom:env(safe-area-inset-bottom);height:calc(66px + env(safe-area-inset-bottom));z-index:20}
+  header nav a{flex:1;min-width:0;letter-spacing:0}
+  footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:88px}
+}
+@media screen and (max-width:374px){
+  main .hero .actions .btn{font-size:13px}
+  main .hero .ghost svg{display:none}
+  main .hero .tag{font-size:11px}
+  main .actions>:is(button,.btn){font-size:14px;padding-inline:8px}
+  header nav a{font-size:11px}
+}
