@@ -61,6 +61,7 @@ if(page==='lab'&&[2,3,4,5,6,7,8,9,10,11].includes(chapter))course()
 else if(page==='lab')lab()
 else if(page==='notes')study()
 else if(page==='trends')examTrends()
+else if(page==='practice'&&num==='daily')dailyPractice()
 else if(page==='practice')setup()
 else if(page==='papers'&&num==='2021-A')solve21()
 else if(page==='papers'&&/^2022-[ABM]$/.test(num))solve22(num.slice(-1))
@@ -69,6 +70,8 @@ else if(page==='papers'&&num==='2024')solve24()
 else if(page==='papers'&&(num==='2025'||num==='2026'))solveRecent(+num)
 else if(page==='papers')examPapers()
 else browse()
+if(!page)examCountdown()
+if(page==='unit'&&location.hash.endsWith('/revision'))choose('Revision')
 $('nav .active')?.setAttribute('aria-current','page')
 const menu=$('.barU select')
 if(menu&&chapter===1)menu.value=pathsU.find(u=>location.hash==='#'+u||location.hash.startsWith('#'+u+'/'))||'lab/1'
@@ -110,9 +113,9 @@ function examPapers(){
 }
 function browse(){
 let title=chapter?chapters[chapter-1]:page==='saved'?'Saved questions':page==='formulas'?'Formula sheet':'Browse chapters'
-main.innerHTML=(!page?'<section class="hero"><img src="atom.svg" alt=""><div class="tag">'+icon('cap')+' Class 12 &nbsp;•&nbsp; Tamil Nadu State Board</div><h1>Physics Question Bank</h1><p>Volumes I &amp; II · 689 textbook questions across 11 units.</p><div class="actions"><a href="#practice" class="btn primary">'+icon('play')+' Start practice</a><a href="#lab/1" class="btn ghost">Electrostatics →</a><a href="#formulas" class="btn ghost">'+icon('formula')+' Formula sheet</a></div></section>':'')+
+main.innerHTML=(!page?dashboard():'')+
 (chapter<=11&&chapter?barU():chapter?'<a class="muted" href="#chapters">Chapters / Unit '+chapter+'</a>':'')+(chapter===1?notesBar():'')+
-(!chapter&&(!page||page==='chapters')?`<a class="panel papersLink" href="#papers">${icon('book')}<span>Public Exam Question Papers<small>2021–2026 · Tamil &amp; English</small></span><span aria-hidden="true">→</span></a>${trendsLink}`:'')+
+(!chapter&&page==='chapters'?`<a class="panel papersLink" href="#papers">${icon('book')}<span>Public Exam Question Papers<small>2021–2026 · Tamil &amp; English</small></span><span aria-hidden="true">→</span></a>${trendsLink}`:'')+
 '<div class="row"><h2>'+title+'</h2><label class="search">'+icon('find')+'<input type="search" placeholder="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" aria-label="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" oninput="search=this.value.trim().toLowerCase();results()"></label></div><div class="filters"></div><div id="collection"></div><div id="results"></div>'
 results()}
 function choose(f){filter=f;results()}
@@ -132,9 +135,10 @@ function results(){
  $('#collection').innerHTML=notes.length?'<section class="panel"><h3>Study notes · '+notes.length+'</h3>'+notes.map(v=>`<a class="noteLink" href="#notes/1/marks/${v.m}/${v.n}">${v.m} marks · Q${v.n} · ${esc(v.title)} →</a>`).join('')+'</section>':''
  briefSaved(key)
  if(key&&$('#collection').children.length&&!$('#results article'))$('#results').replaceChildren()
- if(!page&&!search&&filter==='All'){
- const count=bank.filter(x=>state.done.includes(x.id)).length
- $('#collection').innerHTML=`<section class="panel resume"><div><strong>${count} of ${bank.length} completed</strong><div class="muted">Marked complete or answered correctly · This browser</div></div><div class="actions">${state.lastUnit&&/^(notes|unit|lab)\/([1-9]|1[01])(\/[a-z0-9]+)*$/.test(state.lastUnit)?'<a class="btn" href="#'+state.lastUnit+'">Resume Unit '+Number(state.lastUnit.split("/")[1])+' →</a>':''}<button onclick="review()">Revision · ${state.rev.length}</button></div></section>`
+ if(!page&&$('#studyHome')){
+  const home=$('#studyHome')
+  // Keep the search field in place as results change.
+  if(!search&&filter==='All'){home.outerHTML=dashboard();examCountdown()}
  }
  document.querySelector('[role=status]').textContent=($('#results .row .muted')?.textContent||$('#results .panel')?.textContent||document.querySelectorAll('.card').length+' chapters')+(notes.length?', '+notes.length+' study notes':'')
  if(action&&old>=0&&!active.isConnected){
@@ -348,4 +352,87 @@ function examTrends(){
 const trendStyle=document.createElement('style')
 trendStyle.textContent='.trendFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px;margin:18px 0}.trendFilters label{min-width:0;font-weight:600}.trendFilters select{display:block;width:100%;margin-top:5px;font-size:16px}.trendStat{display:block;color:var(--blue);font-size:15px;margin:8px 0}#weightList progress{display:block;width:100%;accent-color:var(--blue)}#weightList .actions{flex-wrap:wrap}#moreTrends[hidden],#freqView[hidden],#weightView[hidden]{display:none}#trendList article{margin:14px 0}#trendList .btn{margin-top:12px}'
 document.head.append(trendStyle)
+function dailyPractice(){
+ const pool=bank.filter(x=>x.kind==='MCQ')
+ const day=Math.floor(Date.now()/86400000+5.5/24)
+ session=Array.from({length:10},(_,i)=>pool[(day*11+i*17)%pool.length])
+ at=score=0;nextQ()
+}
+function dashboard(){
+ const count=bank.filter(x=>state.done.includes(x.id)).length
+ const last=/^(?:lab|unit|notes)\/([1-9]|1[01])(?:\/[a-z0-9]+)*$/.exec(state.lastUnit||'')
+ const n=last?+last[1]:1
+ const focus=chapters.map((name,i)=>({name,n:i+1,num:bank.filter(x=>x.n===i+1&&state.rev.includes(x.id)).length})).sort((a,b)=>b.num-a.num)[0]
+ const tiles=[['book','papers','Exam papers'],['chart','trends','Exam analysis'],['formula','formulas','Formula sheet'],['play','practice','Practice tests']]
+ return `<div id="studyHome"><div class="studyTop">
+ <section class="studyBanner"><img alt="" src="atom.svg"><small>CLASS 12 PHYSICS · TAMIL NADU</small>
+ <h1>${last?'Continue learning':'Physics Question Bank'}</h1>
+ <p>${last?'Unit '+n+' · '+esc(chapters[n-1]):bank.length+' textbook questions across 11 units'}</p>
+ <div><a class="btn primary" href="#${last?last[0]:'lab/1'}">${last?'Resume unit':'Start Unit 1'} →</a><a class="btn" href="#practice/daily">${icon('play')} Daily 10 MCQs</a></div></section>
+ <section class="studyStats"><div><h2>My progress</h2><button onclick="stats()">Details →</button></div>
+ <p><strong>${count} / ${bank.length}</strong> completed</p>
+ <progress aria-label="Textbook questions completed" value="${count}" max="${bank.length}"></progress>
+ <div class="metrics"><a href="#saved"><b>${state.saved.length}</b>Saved</a><button onclick="review()"><b>${state.rev.length}</b>Review</button><button onclick="stats()"><b>${state.tries?Math.round(state.right/state.tries*100)+'%':'—'}</b>Accuracy</button></div>
+ </section></div>
+ <div class="shortcuts">${tiles.map(([ic,path,label])=>'<a href="#'+path+'">'+icon(ic)+label+'</a>').join('')}</div>
+ <div class="today"><a href="#${focus.num?'unit/'+focus.n+'/revision':'trends'}"><span><strong>Today’s revision</strong><br>${focus.num?'Unit '+focus.n+' · '+esc(focus.name)+' · '+focus.num+' to review':'Explore repeated public exam questions'}</span> →</a>
+ <label><span id="dateHint" aria-live="polite">Set exam date</span><input type="date" aria-label="My exam date" onchange="examCountdown(true)"></label></div></div>`
+}
+function examCountdown(save=false){
+ const input=$('#studyHome input[type=date]')
+ if(!input)return
+ try{
+  if(save)localStorage.setItem('pozhilExamDate',input.value)
+  else input.value=localStorage.getItem('pozhilExamDate')||''
+ }catch{if(save)storageWarning()}
+ const days=input.valueAsNumber/86400000-Math.floor(Date.now()/86400000+5.5/24)
+ $('#dateHint').textContent=!input.value?'Set exam date':days<0?'Update exam date':days===0?'Exam today':days+' day'+(days===1?'':'s')+' to exam'
+}
+const homeStyle=document.createElement('style')
+homeStyle.textContent=`
+#studyHome{margin-bottom:28px;display:grid;gap:14px}
+.studyTop,.shortcuts{display:grid;gap:14px;grid-template-columns:1.65fr 1fr}
+.studyBanner,.studyStats,.shortcuts a,.today{border:1px solid var(--edge);border-radius:18px;background:var(--paper)}
+.studyBanner{isolation:isolate;position:relative;overflow:hidden;padding:30px;background:linear-gradient(115deg,#091c47,#143c8e);color:white;display:flex;flex-direction:column;justify-content:center}
+.studyBanner img{position:absolute;z-index:-1;width:48%;right:-9%;top:50%;transform:translateY(-50%)}
+.studyBanner small{color:#b8dbff;font-weight:700;font-size:12px;letter-spacing:1px}
+.studyBanner h1{font-size:clamp(30px,3.3vw,44px);max-width:69%;margin:12px 0;letter-spacing:-1px;text-wrap:balance}
+.studyBanner p{max-width:65%;color:#e3edff;margin:0 0 20px}
+.studyBanner div,.studyStats>div,.today,.today label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.studyBanner .btn:not(.primary){color:#112d60;background:white}
+.studyStats{padding:22px;display:grid;align-content:center;gap:12px}
+.studyStats>div,.today{justify-content:space-between}
+.studyStats h2{font-size:22px}
+.studyStats button,.metrics a{background:none;border:0;padding:0;min-height:44px;color:var(--blue)}
+.studyStats p{margin:0;color:var(--muted)}
+.studyStats strong{color:var(--ink);font-size:20px}
+.studyStats progress{width:100%;height:12px;accent-color:var(--blue)}
+.metrics{border-top:1px solid var(--edge);padding-top:12px}
+.metrics>*{display:grid;gap:1px;text-align:center;flex:1;font-size:14px;font-weight:500}
+.metrics b{font-size:21px;color:var(--ink)}
+.shortcuts{grid-template-columns:repeat(4,1fr)}
+.shortcuts a{padding:16px;font-weight:650;justify-content:center}
+.shortcuts a:hover{border-color:var(--blue)}
+.shortcuts svg,.today strong{color:var(--blue)}
+.today{padding:12px 18px;font-size:15px}
+.today input{width:auto;font-size:16px;padding:8px}
+.today a{min-height:44px;flex:1;min-width:210px}
+@media(max-width:900px){.studyTop{grid-template-columns:1fr}.shortcuts{grid-template-columns:repeat(2,1fr)}.studyBanner img{max-width:310px;right:-4%}}
+@media(max-width:600px){
+ #studyHome,.studyTop,.shortcuts{gap:9px}
+ .studyBanner,.studyStats,.today{padding:14px}
+ .studyBanner img{width:50%;right:-8%;top:39%}
+ .studyBanner h1{font-size:26px;margin:8px 0}
+ .studyBanner small{font-size:10px}
+ .studyBanner p{font-size:14px;margin-bottom:14px}
+ .studyBanner div{gap:6px}.studyBanner .btn{flex:1;padding:10px 2px;font-size:13px;gap:3px;min-height:44px}
+ .studyStats{gap:5px}.studyStats h2{font-size:19px}.studyStats strong{font-size:17px}
+ .shortcuts a{padding:12px 3px;gap:5px;font-size:14px}
+ .today label{width:100%;justify-content:space-between;border-top:1px solid var(--edge);padding-top:10px}
+ .today input{max-width:100%}
+}
+@media(max-width:355px){.shortcuts svg,.studyBanner .btn svg{display:none}}
+`
+document.head.append(homeStyle)
+
 theme();onhashchange=route;route()
