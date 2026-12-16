@@ -60,6 +60,7 @@ if(chapter&&/^#(notes|unit|lab)\/([1-9]|1[01])(\/[a-z0-9]+)*$/.test(location.has
 if(page==='lab'&&[2,3,4,5,6,7,8,9,10,11].includes(chapter))course()
 else if(page==='lab')lab()
 else if(page==='notes')study()
+else if(page==='trends')examTrends()
 else if(page==='practice')setup()
 else if(page==='papers'&&num==='2021-A')solve21()
 else if(page==='papers'&&/^2022-[ABM]$/.test(num))solve22(num.slice(-1))
@@ -80,12 +81,17 @@ if(page==='unit'||(page==='lab'&&location.hash.split('/')[2]==='priority')){
  target?.insertAdjacentHTML('beforebegin','<p class="muted" style="font-size:14px;margin:10px 0 16px"><strong>Public exams · 2021–2026</strong><br>Asked = same task, wording may vary. Related = similar concept or part of the question. Select a reference for the worked answer. Unlabelled questions may also have appeared.</p>')
 }
 if(page==='papers')openExamQuestion()
+if(page==='unit'){
+ const id=location.hash.split('/')[2]
+ if(id)Array.from(main.querySelectorAll('[data-bank-id]')).find(el=>el.dataset.bankId===id)?.scrollIntoView()
+}
 }
 function examPapers(){
  const papers=[[2026,9017],[2025,8317],[2024,7417],[2023,6617],...[...'ABM'].map(set=>[2022,5917,set]),...[...'ABM'].map(set=>[2021,4717,set])]
  main.innerHTML=`<section class="archive">
  <a class="muted" href="#chapters">← Chapters</a>
  <h1>Public Exam Question Papers</h1>
+ ${trendsLink}
  <p>Class 12 Physics · Tamil &amp; English · 3 hours · 70 marks</p>
  <div class="grid">${papers.map(([year,code,set])=>{
  const month=year===2021?'':year===2022?'May':'March'
@@ -106,7 +112,7 @@ function browse(){
 let title=chapter?chapters[chapter-1]:page==='saved'?'Saved questions':page==='formulas'?'Formula sheet':'Browse chapters'
 main.innerHTML=(!page?'<section class="hero"><img src="atom.svg" alt=""><div class="tag">'+icon('cap')+' Class 12 &nbsp;•&nbsp; Tamil Nadu State Board</div><h1>Physics Question Bank</h1><p>Volumes I &amp; II · 689 textbook questions across 11 units.</p><div class="actions"><a href="#practice" class="btn primary">'+icon('play')+' Start practice</a><a href="#lab/1" class="btn ghost">Electrostatics →</a><a href="#formulas" class="btn ghost">'+icon('formula')+' Formula sheet</a></div></section>':'')+
 (chapter<=11&&chapter?barU():chapter?'<a class="muted" href="#chapters">Chapters / Unit '+chapter+'</a>':'')+(chapter===1?notesBar():'')+
-(!chapter&&(!page||page==='chapters')?`<a class="panel papersLink" href="#papers">${icon('book')}<span>Public Exam Question Papers<small>2021–2026 · Tamil &amp; English</small></span><span aria-hidden="true">→</span></a>`:'')+
+(!chapter&&(!page||page==='chapters')?`<a class="panel papersLink" href="#papers">${icon('book')}<span>Public Exam Question Papers<small>2021–2026 · Tamil &amp; English</small></span><span aria-hidden="true">→</span></a>${trendsLink}`:'')+
 '<div class="row"><h2>'+title+'</h2><label class="search">'+icon('find')+'<input type="search" placeholder="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" aria-label="'+(page==='formulas'?'Search formulas or units':'Search chapters or questions')+'" oninput="search=this.value.trim().toLowerCase();results()"></label></div><div class="filters"></div><div id="collection"></div><div id="results"></div>'
 results()}
 function choose(f){filter=f;results()}
@@ -187,7 +193,7 @@ function solution(x){
  return '<div class="answer">'+(x.f&&page!=='formulas'?formulaBox(x):'')+diagram(x)+text+'</div>'
 }
 function card(x,i,nested=false){let open=canExpand(x)&&expanded.has(x.id),id="'"+x.id+"'",form=page==='formulas'
-return '<article class="panel"><div class="meta">'+sourceLabel(x)+'</div>'+(page==='unit'?examLinks(x.id):'')+promptFor(x)+(form&&!nested?formulaBox(x):'')+'<div class="actions">'+(canExpand(x)?'<button class="primary" aria-expanded="'+open+'" onclick="toggle('+id+')">'+(open?'Hide':'Show')+(hasAnswer(x)?' answer':' formula')+'</button>':'')+['saved','rev','done'].map((k,j)=>'<button class="'+(state[k].includes(x.id)?'on':'')+'" aria-pressed="'+state[k].includes(x.id)+'" onclick="flag(\''+k+'\','+id+')">'+(j?'':icon('save'))+(state[k].includes(x.id)?['Saved','In revision','Completed ✓'][j]:['Save','Revise later','Complete'][j])+'</button>').join('')+'</div>'+(open?solution(x):'')+'</article>'}
+return '<article class="panel" data-bank-id="'+esc(x.id)+'"><div class="meta">'+sourceLabel(x)+'</div>'+(page==='unit'?examLinks(x.id):'')+promptFor(x)+(form&&!nested?formulaBox(x):'')+'<div class="actions">'+(canExpand(x)?'<button class="primary" aria-expanded="'+open+'" onclick="toggle('+id+')">'+(open?'Hide':'Show')+(hasAnswer(x)?' answer':' formula')+'</button>':'')+['saved','rev','done'].map((k,j)=>'<button class="'+(state[k].includes(x.id)?'on':'')+'" aria-pressed="'+state[k].includes(x.id)+'" onclick="flag(\''+k+'\','+id+')">'+(j?'':icon('save'))+(state[k].includes(x.id)?['Saved','In revision','Completed ✓'][j]:['Save','Revise later','Complete'][j])+'</button>').join('')+'</div>'+(open?solution(x):'')+'</article>'}
 function printCards(){window.print()}
 function stats(){dialog.className="";dialog.innerHTML='<h2>Learning progress</h2><p>'+bank.filter(x=>state.done.includes(x.id)).length+' of '+bank.length+' questions completed</p><p>'+state.right+' correct in '+state.tries+' MCQ attempts'+(state.tries?' · '+Math.round(100*state.right/state.tries)+'% accuracy':'')+'</p><p>'+state.rev.length+' items for revision · '+state.saved.length+' saved</p><p class="muted">'+(storageBlocked?'Progress is temporary in this session.':'Progress is stored in this browser.')+'</p><div class="actions"><button onclick="review()">Review mistakes & revision</button><button onclick="dialog.close()">Close</button></div>';dialog.showModal()}
 function review(){history.pushState(null,'','#chapters');route();choose('Revision')}
@@ -237,6 +243,7 @@ const examHistory = {
 function examLinks(id){
  const refs=examHistory[id]
  if(!refs)return ''
+ const count=examFrequency(id).size
  const links=refs.split(' ').map(ref=>{
   const [year,q]=ref.replace('~','').split('.')
   const set=({21:'A',22:'A',25:'A',26:'M'})[year]
@@ -245,7 +252,7 @@ function examLinks(id){
   const path='20'+year+(Number(year)<=22?'-A':'')
   return '<a href="#papers/'+path+'/q'+q+'" style="display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--edge);border-radius:10px;padding:6px 10px;color:var(--blue);background:var(--paper);font:600 14px/1.4 system-ui;letter-spacing:normal;text-transform:none">'+(ref.startsWith('~')?'Related':'Asked')+' · '+label+' ↗</a>'
  })
- return '<span class="examHistory" style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px">'+links.join('')+'</span>'
+ return (count>1?'<b class="trendStat">Asked in '+count+' exam years</b>':'')+'<span class="examHistory" style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px">'+links.join('')+'</span>'
 }
 function showImportantHistory(){
  const ids=new Map(bank.filter(x=>x.n===chapter).map(x=>[x.q,x.id]))
@@ -262,4 +269,83 @@ function openExamQuestion(){
  if(row){row.open=true;row.scrollIntoView({block:'start'});row.querySelector('summary').focus({preventScroll:true})}
 }
 
+// Primary unit per printed question. A = unit 10, B = unit 11.
+// Blocks are Parts I–IV, with both alternatives in printed order.
+const paperUnits={
+ 21:'1B459143A672378 472183651 268173A49 391A857264',
+ 22:'B8A415623829497 13894A526 628A71934 A417398562',
+ 23:'8752297156A43AB 1436789A2 12345A689 163748295A',
+ 24:'A529743641187BA 3714295A6 92638471A 723684A519',
+ 25:'A3425B1697718A7 143967A82 2834571A9 1A26384795',
+ 26:'123456789AB317A 1245689A7 1234679A8 1A28563794'
+}
+const trendsLink='<a class="panel papersLink" href="#trends">'+icon('book')+'<span>Public exam analysis<small>Repeated questions · Unit weightage</small></span><span aria-hidden="true">→</span></a>'
+function examFrequency(id){
+ return new Set((examHistory[id]||'').split(' ').filter(r=>r&&!r.startsWith('~')).map(r=>r.slice(0,2)))
+}
+function examTrends(){
+ const years=Object.keys(paperUnits).reverse()
+ const records=[]
+ for(const y of years) [...paperUnits[y].replaceAll(' ','')].forEach((code,i)=>{
+  const q=i<33?String(i+1):String(34+Math.floor((i-33)/2))+(i%2?'a':'b')
+  records.push({y,q,n:parseInt(code,12),marks:i<15?1:i<24?2:i<33?3:5})
+ })
+ const rows=bank.map(x=>({x,years:examFrequency(x.id)})).sort((a,b)=>b.years.size-a.years.size)
+ main.innerHTML=`<a class="muted" href="#papers">← Public exam papers</a>
+ <h1 style="margin:18px 0;font-size:clamp(26px,4vw,38px)">Public exam analysis</h1>
+ <p class="muted">2021–2026 · One paper per year · Set A for 2021 and 2022</p>
+ <div class="actions" style="margin:16px 0"><button id="freqTab">Repeated questions</button><button id="weightTab">Unit weightage</button></div>
+ <section id="freqView">
+ <p>Ranked by distinct exam years with a direct match. Related questions and shuffled sets do not increase the count. The index is partial, so missing references do not rule out an appearance.</p>
+ <div class="trendFilters">
+ <label>Frequency<select id="freq"><option value="2+">Repeated · 2+ years</option><option value="3+">3+ years</option><option value="2">Exactly twice</option><option value="1">Once</option><option value="0">No direct match recorded</option><option value="all">All questions</option></select></label>
+ <label>Unit<select id="trendUnit"><option value="">All units</option>${chapters.map((c,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+esc(c)+'</option>').join('')}</select></label>
+ <label>Appeared in<select id="trendYear"><option value="">Any year</option>${years.map(y=>'<option value="'+y+'">20'+y+'</option>').join('')}</select></label>
+ <label>Question type<select id="trendKind"><option value="">All types</option>${[...new Set(bank.map(x=>x.kind))].map(k=>'<option value="'+k+'">'+(names[k]||k)+'</option>').join('')}</select></label></div>
+ <div id="trendCount" role="status"></div><div id="trendList"></div><button id="moreTrends">Show more questions</button></section>
+ <section id="weightView" hidden>
+ <p>Share of marks offered by each unit. Each paper offers 110 marks including optional questions and both five-mark alternatives. Students answer 70 marks. Each question is assigned to its primary unit. These are historical figures, not predicted marks.</p>
+ <div class="trendFilters"><label>Exam year<select id="weightYear"><option value="">All six years</option>${years.map(y=>'<option value="'+y+'">20'+y+'</option>').join('')}</select></label></div>
+ <p id="weightTotal" role="status"></p><div id="weightList"></div></section>`
+ function drawWeights(){
+  const items=records.filter(r=>!$('#weightYear').value||r.y===$('#weightYear').value)
+  const sum=a=>a.reduce((s,r)=>s+r.marks,0),total=sum(items)
+  const units=chapters.map((c,i)=>({c,n:i+1,refs:items.filter(r=>r.n===i+1)})).sort((a,b)=>sum(b.refs)-sum(a.refs))
+  $('#weightTotal').textContent=items.length+' questions and alternatives · '+total+' marks offered. Expand a unit to check the sources.'
+  $('#weightList').innerHTML=units.map(({c,n,refs})=>{
+   const marks=sum(refs)
+   return `<details class="examQ"><summary>Unit ${n} · ${esc(c)}<b class="trendStat">${marks} marks · ${(marks*100/total).toFixed(1)}%</b><progress aria-label="Marks offered" value="${marks}" max="${total}"></progress></summary><div>${[1,2,3,5].map(m=>{
+    const group=refs.filter(r=>r.marks===m)
+    return group.length?'<strong>'+group.length+' × '+m+' = '+group.length*m+' marks</strong><div class="actions" style="margin:8px 0 16px">'+group.map(r=>'<a class="btn" href="#papers/20'+r.y+(+r.y<=22?'-A':'')+'/q'+r.q+'">20'+r.y+' · Q'+r.q+'</a>').join('')+'</div>':''
+   }).join('')}<a class="btn primary" href="#unit/${n}">Book Back Questions →</a></div></details>`
+  }).join('')
+ }
+ let shown=0,filtered=[]
+ function more(){
+  const batch=filtered.slice(shown,shown+20)
+  $('#trendList').insertAdjacentHTML('beforeend',batch.map(({x,years})=>`<article class="panel"><div class="meta">Unit ${x.n} · ${names[x.kind]||x.kind} · Q${x.num}</div><b class="trendStat">${years.size?'Asked in '+years.size+' exam year'+(years.size===1?'':'s'):'No direct match recorded'}</b>${promptFor(x)}${examLinks(x.id)}<a class="btn" href="#unit/${x.n}/${x.id}">Open textbook question →</a></article>`).join(''))
+  shown+=batch.length
+  $('#moreTrends').hidden=shown>=filtered.length
+  $('#trendCount').textContent=filtered.length?shown+' of '+filtered.length+' questions':'No matching questions. Try another filter.'
+ }
+ function draw(){
+  const f=$('#freq').value,n=$('#trendUnit').value,y=$('#trendYear').value,k=$('#trendKind').value
+  filtered=rows.filter(r=>(!n||r.x.n===+n)&&(!y||r.years.has(y))&&(!k||k===r.x.kind)&&(f==='all'||(f.endsWith('+')?r.years.size>=parseInt(f):r.years.size===+f)))
+  shown=0;$('#trendList').innerHTML='';more()
+ }
+ function tab(weight){
+  $('#freqView').hidden=weight;$('#weightView').hidden=!weight
+  for(const [el,on] of [[$('#freqTab'),!weight],[$('#weightTab'),weight]]){
+   el.classList.toggle('primary',on);el.setAttribute('aria-pressed',on)
+  }
+ }
+ $('#freqTab').onclick=()=>tab(false);$('#weightTab').onclick=()=>tab(true)
+ $('#moreTrends').onclick=more;$('#weightYear').onchange=drawWeights
+ $('#freqView').onchange=draw
+ tab(false);draw();drawWeights()
+}
+
+const trendStyle=document.createElement('style')
+trendStyle.textContent='.trendFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px;margin:18px 0}.trendFilters label{min-width:0;font-weight:600}.trendFilters select{display:block;width:100%;margin-top:5px;font-size:16px}.trendStat{display:block;color:var(--blue);font-size:15px;margin:8px 0}#weightList progress{display:block;width:100%;accent-color:var(--blue)}#weightList .actions{flex-wrap:wrap}#moreTrends[hidden],#freqView[hidden],#weightView[hidden]{display:none}#trendList article{margin:14px 0}#trendList .btn{margin-top:12px}'
+document.head.append(trendStyle)
 theme();onhashchange=route;route()
